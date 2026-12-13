@@ -55,10 +55,12 @@ type FamilyWithRole struct {
 }
 
 type FamilyMember struct {
-	ID       FamilyMemberID
-	FamilyID FamilyID
-	UserID   UserID
-	Role     FamilyRole
+	ID              FamilyMemberID
+	FamilyID        FamilyID
+	UserID          UserID
+	Role            FamilyRole
+	Balance         int64
+	ReservedBalance int64
 }
 
 type FamilyMemberProfile struct {

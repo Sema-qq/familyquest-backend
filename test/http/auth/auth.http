@@ -15,6 +15,6 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "login": "parent@example.com",
-  "password": "password123"
+  "login": "screen_parent",
+  "password": "153531"
 }

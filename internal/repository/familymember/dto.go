@@ -7,18 +7,22 @@ import (
 )
 
 type familyMember struct {
-	ID       uuid.UUID `db:"id"`
-	FamilyID uuid.UUID `db:"family_id"`
-	UserID   uuid.UUID `db:"user_id"`
-	Role     string    `db:"role"`
+	ID              uuid.UUID `db:"id"`
+	FamilyID        uuid.UUID `db:"family_id"`
+	UserID          uuid.UUID `db:"user_id"`
+	Role            string    `db:"role"`
+	Balance         int64     `db:"balance"`
+	ReservedBalance int64     `db:"reserved_balance"`
 }
 
 func (m familyMember) toEntity() entity.FamilyMember {
 	return entity.FamilyMember{
-		ID:       entity.FamilyMemberID(m.ID),
-		FamilyID: entity.FamilyID(m.FamilyID),
-		UserID:   entity.UserID(m.UserID),
-		Role:     entity.FamilyRole(m.Role),
+		ID:              entity.FamilyMemberID(m.ID),
+		FamilyID:        entity.FamilyID(m.FamilyID),
+		UserID:          entity.UserID(m.UserID),
+		Role:            entity.FamilyRole(m.Role),
+		Balance:         m.Balance,
+		ReservedBalance: m.ReservedBalance,
 	}
 }
 

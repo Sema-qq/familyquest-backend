@@ -24,4 +24,13 @@ const (
 	PathSeasonTaskSubmit      = "/api/v1/season-tasks/{season_task_id}/submit"
 	PathTaskCompletionApprove = "/api/v1/task-completions/{completion_id}/approve"
 	PathTaskCompletionReject  = "/api/v1/task-completions/{completion_id}/reject"
+
+	PathWallet                 = "/api/v1/wallet"
+	PathWalletTransactions     = "/api/v1/wallet/transactions"
+	PathShopProducts           = "/api/v1/shop/products"
+	PathShopProductPurchase    = "/api/v1/shop/products/{product_id}/purchase"
+	PathShopPurchases          = "/api/v1/shop/purchases"
+	PathShopPurchaseProcessing = "/api/v1/shop/purchases/{purchase_id}/processing"
+	PathShopPurchaseComplete   = "/api/v1/shop/purchases/{purchase_id}/complete"
+	PathShopPurchaseCancel     = "/api/v1/shop/purchases/{purchase_id}/cancel"
 )

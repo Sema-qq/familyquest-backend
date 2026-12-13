@@ -8,11 +8,13 @@ import (
 	"familyquest-backend/internal/domain"
 	"familyquest-backend/internal/domain/entity"
 
+	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 )
 
 type FamilyMemberRepository interface {
 	GetByUser(ctx context.Context, userID entity.UserID) (entity.FamilyMember, error)
+	Credit(ctx context.Context, id entity.FamilyMemberID, amount int64) error
 }
 
 type SeasonRepository interface {
@@ -22,30 +24,48 @@ type SeasonRepository interface {
 
 type TaskCompletionRepository interface {
 	CountSubmittedBySeason(ctx context.Context, seasonID entity.SeasonID) (int64, error)
+	ResultsBySeason(ctx context.Context, seasonID entity.SeasonID, memberID *entity.FamilyMemberID) ([]entity.SeasonResult, error)
 }
+
+type WalletTransactionRepository interface {
+	CreateSeasonCredit(ctx context.Context, model entity.SeasonCreditCreate) error
+}
+type TxManager interface {
+	WithinTx(ctx context.Context, fn func(context.Context) error) error
+}
+type UUIDGenerator interface{ GenerateV7() uuid.UUID }
 
 type TimeProvider interface {
 	Now() time.Time
 }
 
 type UseCase struct {
-	familyMemberRepository   FamilyMemberRepository
-	seasonRepository         SeasonRepository
-	taskCompletionRepository TaskCompletionRepository
-	timeProvider             TimeProvider
+	familyMemberRepository      FamilyMemberRepository
+	seasonRepository            SeasonRepository
+	taskCompletionRepository    TaskCompletionRepository
+	timeProvider                TimeProvider
+	walletTransactionRepository WalletTransactionRepository
+	txManager                   TxManager
+	uuidGenerator               UUIDGenerator
 }
 
 func New(
 	familyMemberRepository FamilyMemberRepository,
 	seasonRepository SeasonRepository,
 	taskCompletionRepository TaskCompletionRepository,
+	walletTransactionRepository WalletTransactionRepository,
+	txManager TxManager,
 	timeProvider TimeProvider,
+	uuidGenerator UUIDGenerator,
 ) *UseCase {
 	return &UseCase{
-		familyMemberRepository:   familyMemberRepository,
-		seasonRepository:         seasonRepository,
-		taskCompletionRepository: taskCompletionRepository,
-		timeProvider:             timeProvider,
+		familyMemberRepository:      familyMemberRepository,
+		seasonRepository:            seasonRepository,
+		taskCompletionRepository:    taskCompletionRepository,
+		timeProvider:                timeProvider,
+		walletTransactionRepository: walletTransactionRepository,
+		txManager:                   txManager,
+		uuidGenerator:               uuidGenerator,
 	}
 }
 
@@ -90,15 +110,31 @@ func (u *UseCase) Complete(ctx context.Context, userID entity.UserID, seasonID e
 	}
 
 	now := u.timeProvider.Now()
+	if err = u.txManager.WithinTx(ctx, func(ctx context.Context) error {
+		results, err := u.taskCompletionRepository.ResultsBySeason(ctx, season.ID, nil)
+		if err != nil {
+			return fmt.Errorf("can't get season results: %w", err)
+		}
+		for _, result := range results {
+			if result.Points <= 0 {
+				continue
+			}
+			if err = u.walletTransactionRepository.CreateSeasonCredit(ctx, entity.SeasonCreditCreate{ID: entity.WalletTransactionID(u.uuidGenerator.GenerateV7()), MemberID: result.MemberID, SeasonID: season.ID, Amount: result.Points, At: now}); err != nil {
+				return fmt.Errorf("can't create season credit: %w", err)
+			}
+			if err = u.familyMemberRepository.Credit(ctx, result.MemberID, result.Points); err != nil {
+				return fmt.Errorf("can't credit family member balance: %w", err)
+			}
+		}
+		if err = u.seasonRepository.Update(ctx, entity.SeasonUpdate{ID: season.ID, Status: null.ValueFrom(entity.SeasonStatusCompleted), CompletedAt: null.ValueFrom(now)}); err != nil {
+			return fmt.Errorf("can't update season: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return entity.Season{}, fmt.Errorf("can't complete season: %w", err)
+	}
 	season.Status = entity.SeasonStatusCompleted
 	season.Completed = true
-	if err = u.seasonRepository.Update(ctx, entity.SeasonUpdate{
-		ID:          season.ID,
-		Status:      null.ValueFrom(entity.SeasonStatusCompleted),
-		CompletedAt: null.ValueFrom(now),
-	}); err != nil {
-		return entity.Season{}, fmt.Errorf("can't update season: %w", err)
-	}
 
 	return season, nil
 }

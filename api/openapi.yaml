@@ -13,6 +13,8 @@ tags:
   - name: Tasks
   - name: Seasons
   - name: TaskCompletions
+  - name: Wallet
+  - name: Shop
 paths:
   /api/v1/auth/register:
     post:
@@ -587,6 +589,163 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /api/v1/wallet:
+    get:
+      tags: [Wallet]
+      summary: Кошелёк текущего ребёнка
+      operationId: getWallet
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Баланс кошелька
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/Wallet" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/wallet/transactions:
+    get:
+      tags: [Wallet]
+      summary: История операций текущего ребёнка
+      operationId: listWalletTransactions
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Операции кошелька
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/WalletTransactionsResponse" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/shop/products:
+    get:
+      tags: [Shop]
+      summary: Активные товары магазина семьи
+      operationId: listShopProducts
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Товары
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/ShopProductsResponse" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Shop]
+      summary: Создание товара родителем
+      operationId: createShopProduct
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateShopProductRequest" }
+      responses:
+        "201":
+          description: Товар создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/ShopProduct" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/shop/products/{product_id}/purchase:
+    post:
+      tags: [Shop]
+      summary: Запрос ребёнка на покупку
+      operationId: createPurchase
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Баллы зарезервированы, покупка создана
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/Purchase" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/shop/purchases:
+    get:
+      tags: [Shop]
+      summary: Покупки семьи для родителя или свои покупки для ребёнка
+      operationId: listPurchases
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Покупки
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties: { data: { $ref: "#/components/schemas/PurchasesResponse" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shop/purchases/{purchase_id}/processing:
+    post:
+      tags: [Shop]
+      summary: Родитель берёт покупку в работу
+      operationId: processPurchase
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PurchaseID" }]
+      responses:
+        "200": { $ref: "#/components/responses/PurchaseSuccess" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/shop/purchases/{purchase_id}/complete:
+    post:
+      tags: [Shop]
+      summary: Родитель подтверждает выдачу покупки
+      operationId: completePurchase
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PurchaseID" }]
+      responses:
+        "200": { $ref: "#/components/responses/PurchaseSuccess" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/shop/purchases/{purchase_id}/cancel:
+    post:
+      tags: [Shop]
+      summary: Отмена покупки и разморозка баллов
+      operationId: cancelPurchase
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PurchaseID" }]
+      responses:
+        "200": { $ref: "#/components/responses/PurchaseSuccess" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 components:
   securitySchemes:
     bearerAuth:
@@ -610,6 +769,13 @@ components:
         format: uuid
     CompletionID:
       name: completion_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PurchaseID:
+      name: purchase_id
       in: path
       required: true
       schema:
@@ -646,6 +812,17 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    PurchaseSuccess:
+      description: Состояние покупки изменено
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/SuccessResponse"
+              - type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Purchase"
   schemas:
     SuccessResponse:
       type: object
@@ -1040,3 +1217,87 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SeasonResult"
+    Wallet:
+      type: object
+      required: [id, balance, reserved_balance, available_balance]
+      properties:
+        id: { type: string, format: uuid }
+        balance: { type: integer, format: int64 }
+        reserved_balance: { type: integer, format: int64 }
+        available_balance: { type: integer, format: int64 }
+    WalletTransactionStatus:
+      type: string
+      enum: [pending, processing, completed, cancelled]
+    ProductSnapshot:
+      type: object
+      required: [id, title, description, category, price]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        price: { type: integer, format: int64 }
+    WalletTransaction:
+      type: object
+      required: [id, type, status, amount, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [season_credit, purchase] }
+        status: { $ref: "#/components/schemas/WalletTransactionStatus" }
+        amount: { type: integer, format: int64 }
+        season_id: { type: string, format: uuid, nullable: true }
+        product: { $ref: "#/components/schemas/ProductSnapshot" }
+        processing_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    WalletTransactionsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WalletTransaction" }
+    CreateShopProductRequest:
+      type: object
+      required: [title, category, price]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        price: { type: integer, format: int64, minimum: 1 }
+    ShopProduct:
+      allOf:
+        - $ref: "#/components/schemas/ProductSnapshot"
+        - type: object
+          required: [active]
+          properties:
+            active: { type: boolean }
+    ShopProductsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ShopProduct" }
+    Purchase:
+      type: object
+      required: [id, member_id, status, amount, product, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/WalletTransactionStatus" }
+        amount: { type: integer, format: int64 }
+        product: { $ref: "#/components/schemas/ProductSnapshot" }
+        processed_by: { type: string, format: uuid, nullable: true }
+        processing_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    PurchasesResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Purchase" }

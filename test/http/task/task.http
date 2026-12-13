@@ -27,8 +27,8 @@ Accept: application/json
 Authorization: Bearer {{token}}
 
 {
-  "title": "Утренняя зарядка",
-  "points": 5
+  "title": "Задание с некорректным числом баллов",
+  "points": 0
 }
 
 ### Ребёнок не может создать задание

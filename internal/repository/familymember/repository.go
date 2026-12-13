@@ -23,6 +23,18 @@ var getByUserSQL string
 //go:embed sqls/list_by_family.sql
 var listByFamilySQL string
 
+//go:embed sqls/credit.sql
+var creditSQL string
+
+//go:embed sqls/reserve.sql
+var reserveSQL string
+
+//go:embed sqls/release.sql
+var releaseSQL string
+
+//go:embed sqls/charge.sql
+var chargeSQL string
+
 type Repository struct {
 	db db.Conn
 }
@@ -74,4 +86,44 @@ func (r *Repository) ListByFamily(ctx context.Context, familyID entity.FamilyID)
 	}
 
 	return familyMemberProfileList(members).toEntities(), nil
+}
+
+func (r *Repository) Credit(ctx context.Context, id entity.FamilyMemberID, amount int64) error {
+	if _, err := r.db.Exec(ctx, creditSQL, id.UUID(), amount); err != nil {
+		return fmt.Errorf("failed credit family member balance: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) Reserve(ctx context.Context, id entity.FamilyMemberID, amount int64) error {
+	result, err := r.db.Exec(ctx, reserveSQL, id.UUID(), amount)
+	if err != nil {
+		return fmt.Errorf("failed reserve family member balance: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return domain.Conflict("insufficient balance")
+	}
+	return nil
+}
+
+func (r *Repository) Release(ctx context.Context, id entity.FamilyMemberID, amount int64) error {
+	result, err := r.db.Exec(ctx, releaseSQL, id.UUID(), amount)
+	if err != nil {
+		return fmt.Errorf("failed release family member balance: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return domain.Conflict("balance reservation conflict")
+	}
+	return nil
+}
+
+func (r *Repository) Charge(ctx context.Context, id entity.FamilyMemberID, amount int64) error {
+	result, err := r.db.Exec(ctx, chargeSQL, id.UUID(), amount)
+	if err != nil {
+		return fmt.Errorf("failed charge family member balance: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return domain.Conflict("balance reservation conflict")
+	}
+	return nil
 }

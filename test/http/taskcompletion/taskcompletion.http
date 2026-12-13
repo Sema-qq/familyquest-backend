@@ -47,7 +47,7 @@ Accept: application/json
 Authorization: Bearer {{childToken}}
 
 ### Родитель подтверждает выполнение
-POST {{host}}/api/v1/task-completions/{{completionId}}/approve
+POST {{host}}/api/v1/task-completions/019a2000-0000-7000-8000-000000000050/approve
 Accept: application/json
 Authorization: Bearer {{token}}
 

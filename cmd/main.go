@@ -9,9 +9,11 @@ import (
 	authcontroller "familyquest-backend/internal/api/http/controller/auth"
 	familycontroller "familyquest-backend/internal/api/http/controller/family"
 	seasoncontroller "familyquest-backend/internal/api/http/controller/season"
+	shopcontroller "familyquest-backend/internal/api/http/controller/shop"
 	taskcontroller "familyquest-backend/internal/api/http/controller/task"
 	taskcompletioncontroller "familyquest-backend/internal/api/http/controller/taskcompletion"
 	usercontroller "familyquest-backend/internal/api/http/controller/user"
+	walletcontroller "familyquest-backend/internal/api/http/controller/wallet"
 	authmiddleware "familyquest-backend/internal/api/http/middleware/auth"
 	"familyquest-backend/internal/api/http/response"
 	httprouter "familyquest-backend/internal/api/http/router"
@@ -21,9 +23,11 @@ import (
 	seasonrepository "familyquest-backend/internal/repository/season"
 	seasontaskrepository "familyquest-backend/internal/repository/seasontask"
 	seasontaskslotrepository "familyquest-backend/internal/repository/seasontaskslot"
+	shopproductrepository "familyquest-backend/internal/repository/shopproduct"
 	taskrepository "familyquest-backend/internal/repository/task"
 	taskcompletionrepository "familyquest-backend/internal/repository/taskcompletion"
 	userrepository "familyquest-backend/internal/repository/user"
+	wallettransactionrepository "familyquest-backend/internal/repository/wallettransaction"
 	authlogin "familyquest-backend/internal/usecase/auth/login"
 	familycreate "familyquest-backend/internal/usecase/family/create"
 	familyget "familyquest-backend/internal/usecase/family/get"
@@ -36,6 +40,13 @@ import (
 	seasonlist "familyquest-backend/internal/usecase/season/list"
 	seasonresults "familyquest-backend/internal/usecase/season/results"
 	seasontaskadd "familyquest-backend/internal/usecase/season/taskadd"
+	shopproductcreate "familyquest-backend/internal/usecase/shop/productcreate"
+	shopproductlist "familyquest-backend/internal/usecase/shop/productlist"
+	shoppurchasecancel "familyquest-backend/internal/usecase/shop/purchasecancel"
+	shoppurchasecomplete "familyquest-backend/internal/usecase/shop/purchasecomplete"
+	shoppurchasecreate "familyquest-backend/internal/usecase/shop/purchasecreate"
+	shoppurchaselist "familyquest-backend/internal/usecase/shop/purchaselist"
+	shoppurchaseprocessing "familyquest-backend/internal/usecase/shop/purchaseprocessing"
 	taskadd "familyquest-backend/internal/usecase/task/add"
 	tasklist "familyquest-backend/internal/usecase/task/list"
 	taskcompletionapprove "familyquest-backend/internal/usecase/taskcompletion/approve"
@@ -44,6 +55,8 @@ import (
 	taskcompletionsubmit "familyquest-backend/internal/usecase/taskcompletion/submit"
 	usercreate "familyquest-backend/internal/usecase/user/create"
 	userget "familyquest-backend/internal/usecase/user/get"
+	walletget "familyquest-backend/internal/usecase/wallet/get"
+	wallettransactionlist "familyquest-backend/internal/usecase/wallet/transactionlist"
 	"familyquest-backend/pkg/db"
 	"familyquest-backend/pkg/password"
 	"familyquest-backend/pkg/timeprovider"
@@ -77,6 +90,8 @@ func main() {
 	seasonTaskRepository := seasontaskrepository.NewRepository(txConn)
 	seasonTaskSlotRepository := seasontaskslotrepository.NewRepository(txConn)
 	taskCompletionRepository := taskcompletionrepository.NewRepository(txConn)
+	walletTransactionRepository := wallettransactionrepository.NewRepository(txConn)
+	shopProductRepository := shopproductrepository.NewRepository(txConn)
 	passwordHasher := password.NewHasher()
 	uuidGenerator := uuidprovider.New()
 	timeGenerator := timeprovider.New()
@@ -117,7 +132,15 @@ func main() {
 		seasonTaskSlotRepository,
 	)
 	seasonResultsUC := seasonresults.New(familyMemberRepository, seasonRepository, taskCompletionRepository)
-	seasonCompleteUC := seasoncomplete.New(familyMemberRepository, seasonRepository, taskCompletionRepository, timeGenerator)
+	seasonCompleteUC := seasoncomplete.New(
+		familyMemberRepository,
+		seasonRepository,
+		taskCompletionRepository,
+		walletTransactionRepository,
+		txManager,
+		timeGenerator,
+		uuidGenerator,
+	)
 	seasonTaskAddUC := seasontaskadd.New(
 		familyMemberRepository,
 		seasonRepository,
@@ -139,6 +162,15 @@ func main() {
 	taskCompletionListUC := taskcompletionlist.New(familyMemberRepository, seasonRepository, taskCompletionRepository)
 	taskCompletionApproveUC := taskcompletionapprove.New(familyMemberRepository, taskCompletionRepository, timeGenerator)
 	taskCompletionRejectUC := taskcompletionreject.New(familyMemberRepository, taskCompletionRepository, timeGenerator)
+	walletGetUC := walletget.New(familyMemberRepository)
+	walletTransactionListUC := wallettransactionlist.New(familyMemberRepository, walletTransactionRepository)
+	shopProductCreateUC := shopproductcreate.New(familyMemberRepository, shopProductRepository, uuidGenerator)
+	shopProductListUC := shopproductlist.New(familyMemberRepository, shopProductRepository)
+	shopPurchaseCreateUC := shoppurchasecreate.New(familyMemberRepository, shopProductRepository, walletTransactionRepository, txManager, uuidGenerator, timeGenerator)
+	shopPurchaseListUC := shoppurchaselist.New(familyMemberRepository, walletTransactionRepository)
+	shopPurchaseProcessingUC := shoppurchaseprocessing.New(familyMemberRepository, walletTransactionRepository, timeGenerator)
+	shopPurchaseCompleteUC := shoppurchasecomplete.New(familyMemberRepository, walletTransactionRepository, txManager, timeGenerator)
+	shopPurchaseCancelUC := shoppurchasecancel.New(familyMemberRepository, walletTransactionRepository, txManager, timeGenerator)
 
 	httpResponse := response.NewPublicResponder()
 	authController := authcontroller.NewController(authcontroller.NewRequestValidator(), httpResponse, userCreateUC, authLoginUC)
@@ -171,6 +203,18 @@ func main() {
 		httpResponse,
 		taskcompletioncontroller.NewRequestValidator(),
 	)
+	walletController := walletcontroller.NewController(walletGetUC, walletTransactionListUC, httpResponse)
+	shopController := shopcontroller.NewController(
+		shopProductCreateUC,
+		shopProductListUC,
+		shopPurchaseCreateUC,
+		shopPurchaseListUC,
+		shopPurchaseProcessingUC,
+		shopPurchaseCompleteUC,
+		shopPurchaseCancelUC,
+		httpResponse,
+		shopcontroller.NewRequestValidator(),
+	)
 	authMiddleware := authmiddleware.New(tokenGenerator, userRepository, httpResponse)
 
 	healthRepository := healthrepository.NewRepository(postgresConn)
@@ -180,6 +224,8 @@ func main() {
 		taskController,
 		seasonController,
 		taskCompletionController,
+		walletController,
+		shopController,
 	}
 	router := httprouter.New(healthRepository, authController, publicControllers, authMiddleware)
 	server := NewHTTPServer(cfg, router)

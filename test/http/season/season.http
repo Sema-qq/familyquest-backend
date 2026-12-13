@@ -33,7 +33,7 @@ Accept: application/json
 Authorization: Bearer {{childToken}}
 
 ### Родитель получает сезон
-GET {{host}}/api/v1/seasons/{{seasonId}}
+GET {{host}}/api/v1/seasons/019a2000-0000-7000-8000-000000000030
 Accept: application/json
 Authorization: Bearer {{token}}
 
@@ -118,7 +118,7 @@ Accept: application/json
 Authorization: Bearer {{childToken}}
 
 ### Родитель смотрит результаты сезона
-GET {{host}}/api/v1/seasons/{{seasonId}}/results
+GET {{host}}/api/v1/seasons/019a2000-0000-7000-8000-000000000030/results
 Accept: application/json
 Authorization: Bearer {{token}}
 
