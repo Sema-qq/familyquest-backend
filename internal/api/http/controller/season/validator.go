@@ -60,12 +60,14 @@ func (v *RequestValidator) ValidateAddTask(req addTaskRequest) error {
 	}
 
 	switch entity.SeasonTaskScheduleType(scheduleType.Type) {
+	case entity.SeasonTaskScheduleTypeDaily:
+		return nil
 	case entity.SeasonTaskScheduleTypeDates:
 		return v.validateDatesSchedule(req.Schedule)
 	case entity.SeasonTaskScheduleTypeQuota:
 		return v.validateQuotaSchedule(req.Schedule)
 	default:
-		return errors.New(`the "schedule.type" field must be one of: dates, quota`)
+		return errors.New(`the "schedule.type" field must be one of: daily, dates, quota`)
 	}
 }
 

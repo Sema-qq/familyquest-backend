@@ -4,9 +4,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "login": "parent@example.com",
-  "password": "password123",
-  "display_name": "Родитель"
+  "login": "Edita",
+  "password": "153531",
+  "display_name": "Мама"
 }
 
 ### Вход по логину и паролю

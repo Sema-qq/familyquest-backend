@@ -51,6 +51,8 @@ func (m toEntityMapper) mapSchedule(raw json.RawMessage) entity.SeasonTaskSchedu
 	_ = json.Unmarshal(raw, &scheduleType)
 
 	switch entity.SeasonTaskScheduleType(scheduleType.Type) {
+	case entity.SeasonTaskScheduleTypeDaily:
+		return entity.SeasonTaskSchedule{Type: entity.SeasonTaskScheduleTypeDaily}
 	case entity.SeasonTaskScheduleTypeDates:
 		var req datesScheduleRequest
 		_ = json.Unmarshal(raw, &req)

@@ -1,0 +1,75 @@
+### Родитель создаёт товар
+POST {{host}}/api/v1/shop/products
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Один час игры",
+  "description": "Дополнительный час игры на выбор",
+  "category": "games",
+  "price": 50
+}
+
+### Ребёнок не может создать товар
+POST {{host}}/api/v1/shop/products
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+{
+  "title": "Деньги",
+  "description": "Получить 100 рублей",
+  "category": "money",
+  "price": 100
+}
+
+### Родитель получает товары семьи
+GET {{host}}/api/v1/shop/products
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Ребёнок получает товары семьи
+GET {{host}}/api/v1/shop/products
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Ребёнок запрашивает покупку
+POST {{host}}/api/v1/shop/products/{{productId}}/purchase
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Родитель получает покупки семьи
+GET {{host}}/api/v1/shop/purchases
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Ребёнок получает свои покупки
+GET {{host}}/api/v1/shop/purchases
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Родитель берёт покупку в работу
+POST {{host}}/api/v1/shop/purchases/{{purchaseId}}/processing
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Ребёнок не может отменить покупку после processing
+POST {{host}}/api/v1/shop/purchases/{{purchaseId}}/cancel
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Родитель подтверждает выдачу покупки
+POST {{host}}/api/v1/shop/purchases/{{purchaseId}}/complete
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Ребёнок отменяет покупку в pending
+POST {{host}}/api/v1/shop/purchases/{{purchaseId}}/cancel
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Родитель отменяет покупку
+POST {{host}}/api/v1/shop/purchases/{{purchaseId}}/cancel
+Accept: application/json
+Authorization: Bearer {{token}}

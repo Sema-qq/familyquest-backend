@@ -1,0 +1,14 @@
+### Ребёнок получает кошелёк
+GET {{host}}/api/v1/wallet
+Accept: application/json
+Authorization: Bearer {{childToken}}
+
+### Родитель не имеет детского кошелька
+GET {{host}}/api/v1/wallet
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Ребёнок получает историю начислений и покупок
+GET {{host}}/api/v1/wallet/transactions
+Accept: application/json
+Authorization: Bearer {{childToken}}

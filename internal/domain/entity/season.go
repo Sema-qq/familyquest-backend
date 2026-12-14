@@ -142,6 +142,7 @@ type SeasonTaskSlotCreate struct {
 type SeasonTaskScheduleType string
 
 const (
+	SeasonTaskScheduleTypeDaily SeasonTaskScheduleType = "daily"
 	SeasonTaskScheduleTypeDates SeasonTaskScheduleType = "dates"
 	SeasonTaskScheduleTypeQuota SeasonTaskScheduleType = "quota"
 )

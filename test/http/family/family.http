@@ -5,7 +5,7 @@ Accept: application/json
 Authorization: Bearer {{token}}
 
 {
-  "name": "Семья Ивановых",
+  "name": "SemenOFF team",
   "timezone": "Asia/Yekaterinburg"
 }
 

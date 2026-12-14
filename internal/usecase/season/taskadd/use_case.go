@@ -157,6 +157,20 @@ func (u *UseCase) Add(ctx context.Context, req entity.SeasonTaskAddRequest) (ent
 
 func (u *UseCase) buildSlots(schedule entity.SeasonTaskSchedule, season entity.Season) ([]entity.SeasonTaskSlot, error) {
 	switch schedule.Type {
+	case entity.SeasonTaskScheduleTypeDaily:
+		days := int(season.EndsAt.Sub(season.StartsAt).Hours()/24) + 1
+		slots := make([]entity.SeasonTaskSlot, days)
+		for i := range slots {
+			date := season.StartsAt.AddDate(0, 0, i)
+			slots[i] = entity.SeasonTaskSlot{
+				ID:             entity.SeasonTaskSlotID(u.uuidGenerator.GenerateV7()),
+				Position:       int64(i + 1),
+				AvailableFrom:  date,
+				AvailableUntil: date,
+			}
+		}
+
+		return slots, nil
 	case entity.SeasonTaskScheduleTypeDates:
 		slots := make([]entity.SeasonTaskSlot, len(schedule.Dates))
 		for i, date := range schedule.Dates {

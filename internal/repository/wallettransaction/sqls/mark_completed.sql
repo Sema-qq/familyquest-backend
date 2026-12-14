@@ -1,0 +1,2 @@
+WITH updated AS (UPDATE wallet_transactions SET status='completed',processed_by=$2,completed_at=$3,updated_at=now() WHERE id=$1 AND type='purchase' AND status='processing' RETURNING *)
+SELECT t.id,t.member_id,fm.family_id,t.type,t.status,t.amount,t.season_id,t.product_id,t.product_title,t.product_description,t.product_category,t.product_price,t.processed_by,t.processing_at,t.completed_at,t.cancelled_at,t.created_at FROM updated t JOIN family_members fm ON fm.id=t.member_id
